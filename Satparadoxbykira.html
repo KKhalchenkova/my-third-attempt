@@ -1,0 +1,477 @@
+<!DOCTYPE HTML>
+<html lang="en">
+ <head>
+    <title>Trajectories</title>
+    <script src="https://cdn.plot.ly/plotly-3.3.0.min.js"></script>   
+   
+
+    <style>
+        
+    </style>
+  </head>
+
+  
+<body>
+<label>(c) Khalchenkova</label>
+
+  <body style="background-color: green;">
+    <input type="button" class="button" value="saveData" onclick="saveData();">
+    <input type="button" class="button" value="restart" onclick="restart();">
+  
+  
+  <div>
+    
+    
+</div>
+
+<table>
+  <tr>
+    <td><div style="float: left;" id="graph"></div></td>
+    <td><div style="float: left;" id="graph2"></div></td>
+  </tr>
+</table>
+
+
+
+  <script type="text/javascript">
+
+ // Вхідні параметри   
+//###############################################################################
+    time=0; // Початковий час;
+    var dt=20; //крок по часу;
+    var g = 6.67e-11;  // прискорення вільного падіння;
+    const k = 8e-10;  // зведений коефіцієнт опору (коефіцієнт Кіри Халченкової!);
+    const V0=7900;
+  //###############################################################################
+    
+
+
+
+ // Оголошення глобальних змінних
+//###############################################################################
+  var object=new Array;  // об'єкти, що летять
+  var amountObjects;  // кількість об'єктів
+  var data=new Array;   // дані, що передаються в plotly
+  var layout;           // характеристики графіка
+
+  var data2=new Array;   // дані, що передаються в plotly
+  var layout2;           // характеристики графіка
+
+  var tArray1=new Array;
+
+  var aArray1=new Array;
+  var aArray2=new Array;
+
+
+
+//###############################################################################
+
+
+    
+
+ // Функція ініціалізації розрахунку
+//############################################################################### 
+  function initial(){  
+
+// Початкові умови (характеристики об'єктів)
+  object = [ 
+   {
+     name: "Земля",
+      m: 5.972e24,
+      x: 0,
+      y: 0,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0
+    },
+
+      {
+      name: "Sat1",
+      m: 1,
+      x: 0,
+      y: 6382000,
+      z: 0,
+      vx: V0,
+      vy: 0,
+      vz: 0
+    }
+  ];
+  
+  // визначення кількості об'єктів, що летять;    
+  amountObjects  =  object.length;  
+  
+
+// загальні параметри графіка (графічної площини);    
+	layout={
+    //характеристики заголовку графіка
+  title: {
+        text: 'Trajectory', // Текст
+        font: {
+            family: 'Verdana',
+            size: 32,
+            color: 'orange'
+        },
+        xref: 'paper',
+        x: 0.5, // Центрування заголовка
+        xanchor: 'center'
+    },
+    //характеристики осі абсцис
+  xaxis: {
+		range: [-7000000, 7000000],      //діапазон осі абсцис
+		title: {text: 'Distance, m' , //підпис осі абсцис
+                font: {
+            family: 'Verdana',
+            size: 14,
+            color: 'green'
+        },
+		},
+      },
+    //характеристики осі ординат
+  yaxis: {
+		range: [-7000000, 7000000],      //діапазон осі ординат
+		title: {text: 'Height, m' , //підпис осі ординат
+                font: {
+            family: 'Verdana',
+            size: 14,
+            color: 'green'
+        },
+		},
+    scaleanchor: 'x', // Anchor the y-axis scale to the x-axis
+    scaleratio: 1     // Set the ratio of y-units to x-units as 1:1
+		},
+  plot_bgcolor:'lightgreen', //колір фону;
+  autosize: false,
+  width: (window.innerWidth-100)/2, //ширина вікна;
+  height: ((window.innerWidth-350)/1+180)/2, //висота вікна (400=назва осі Оу + легенда + 200, 180=назва осі Ох + назва графіка);
+};
+
+
+// загальні параметри графіка (графічної площини);    
+	layout2={
+    //характеристики заголовку графіка
+  title: {
+        text: 'Velocity from time', // Текст
+        font: {
+            family: 'Verdana',
+            size: 32,
+            color: 'red'
+        },
+        xref: 'paper',
+        x: 0.5, // Центрування заголовка
+        xanchor: 'center'
+    },
+    //характеристики осі абсцис
+  xaxis: {
+		range: [0, 50000],      //діапазон осі абсцис
+		title: {text: 'Time, sec' , //підпис осі абсцис
+                font: {
+            family: 'Verdana',
+            size: 14,
+            color: 'green'
+        },
+		},
+		}, 
+    //характеристики осі ординат
+  yaxis: {
+		range: [0, 16000],      //діапазон осі ординат
+		title: {text: 'Velocity, m/s' , //підпис осі ординат
+                font: {
+            family: 'Verdana',
+            size: 14,
+            color: 'green'
+        },
+		},
+		},
+  plot_bgcolor:'lightgreen', //колір фону;
+  autosize: false,
+  width: (window.innerWidth-100)/2, //ширина вікна;
+  height: ((window.innerWidth-350)/1+180)/2, //висота вікна (400=назва осі Оу + легенда + 200, 180=назва осі Ох + назва графіка);
+};
+
+
+
+
+  
+  // створення данних, що будуть передаватися в plotly;      
+  data=[];
+  data2=[];
+   
+  // добавлення в об'єкти масивів координат;
+    for (let i = 0; i < amountObjects; i++) {    
+      object[i].xArray=[object[i].x];
+      object[i].yArray=[object[i].y];
+  // добавлення в data створених масивів координат;
+    data.push({
+  x: object[i].xArray,
+  y: object[i].yArray,
+	name: object[i].name,
+ 	showlegend: false,
+	type: 'scatter'
+    })
+    };
+    
+
+   var aRR1=[];
+   var tRR1=[];
+
+for (let i = 0; i < 70000; i++) {
+            aRR1.push(V0/(1-k*V0*i));
+            tRR1.push(i);
+};
+
+    data2.push({
+  x: tRR1,
+  y: aRR1,
+	name: "V0/(1-k*V0*t)",
+ 	showlegend: true,
+
+    line: {
+       color: 'rgb(0, 0, 0)',
+       width: 1
+          }
+    });
+
+    data2.push({
+  x: tArray1,
+  y: aArray2,
+	name: "Model",
+ 	showlegend: true,
+    line: {
+       color: 'rgb(255, 15, 14)',
+       width: 3
+          }
+    })
+
+
+
+
+
+
+  // побудова графіка;
+  Plotly.newPlot('graph', data,  layout);
+  Plotly.newPlot('graph2', data2,  layout2);
+  // оновлення екрану і виклик функції update, що виконує анімацію;
+  requestAnimationFrame(update);     
+  };
+
+//###############################################################################        
+  
+
+
+  
+  
+    
+    
+    
+    
+
+ // Функція restart(), спрацьовує при натисканні кнопки restart, очищує наявні графіки, і заново запускає функцію ініціалізації; 
+//###############################################################################    
+   function restart() {
+     
+     var d1=[...Array(amountObjects-1).keys()];
+     Plotly.deleteTraces('graph',d1);  
+      
+     initial();
+   }; 
+//###############################################################################    
+    
+    
+  
+  
+    
+    
+ 
+    
+    
+
+    
+     
+    
+ // Функція для визначення миттєвого прискорення; 
+//###############################################################################    
+        function updateAccelerationVectors() {
+         
+            for (let i = 1; i < amountObjects; i++) {   
+
+              
+              var V = Math.sqrt(object[i].vx**2 + object[i].vy**2 + object[i].vz**2);
+
+            const dx = object[i].x - object[0].x;
+            const dy = object[i].y - object[0].y;
+            const dz = object[i].z - object[0].z;
+  
+            const distSq = dx * dx + dy * dy + dz * dz;
+  
+            const f =
+              (this.g * object[0].m) /
+              (distSq * Math.sqrt(distSq ));
+  
+
+
+              
+              
+             object[i].ax = -dx * f- object[i].vx * V * k;
+             object[i].ay = -dy * f- object[i].vy * V * k;
+             object[i].az = -dz * f- object[i].vz * V * k;
+
+            }
+
+
+
+    }
+//###############################################################################        
+    
+    
+
+function calculateAverage(arr) {
+  if (arr.length === 0) {
+    return 0; // Or throw an error, depending on desired behavior
+  }
+  const sum = arr.reduce((acc, val) => acc + val, 0);
+  return sum / arr.length;
+}
+
+
+
+    
+ // Функція для визначення миттєвої швидкості;    
+//###############################################################################    
+    function updateVelocityVectors() {
+         
+      updateAccelerationVectors();
+
+
+
+            for (let i = 1; i < amountObjects; i++) {
+              object[i].vx = object[i].vx + object[i].ax*dt;
+              object[i].vy = object[i].vy + object[i].ay*dt;
+              object[i].vz = object[i].vz + object[i].az*dt              
+            }
+
+              var V = Math.sqrt(object[1].vx**2 + object[1].vy**2 + object[1].vz**2);
+
+
+
+              aArray2.push(V); 
+              tArray1.push(time);
+
+
+
+
+
+    }
+//###############################################################################        
+
+
+    
+    
+    
+
+    // Функція для визначення поточних координат;
+//###############################################################################    
+    function updateRadiusVectors() {
+         
+      updateVelocityVectors();
+            for (let i = 1; i < amountObjects; i++) {
+              object[i].x = object[i].x + object[i].vx*dt;
+              object[i].y = object[i].y + object[i].vy*dt;
+              object[i].z = object[i].z + object[i].vz*dt;
+              
+              
+              object[i].xArray.push(object[i].x);
+              object[i].yArray.push(object[i].y);
+            }
+    }
+//###############################################################################    
+
+    
+    
+// Function to download string data to a file
+//###############################################################################    
+function download( filename, data, type) {
+    var file = new Blob([data], {type: type});
+    if (window.navigator.msSaveOrOpenBlob) // IE10+
+        window.navigator.msSaveOrOpenBlob(file, filename);
+    else { // Others
+        var a = document.createElement("a"),
+                url = URL.createObjectURL(file);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function() {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);  
+        }, 0); 
+    }
+}   
+//###############################################################################        
+
+
+
+
+
+// Функція, що спрацьовує при натисканні кнопки saveData, формує string з данними (час, х, у), і запускає функцію збереження данних download;
+//###############################################################################    
+function saveData()    {
+	
+		let str="time X Z\n";
+		let tm=0
+
+     for (let i = 0; i <object[1].xArray.length; i++) {
+
+
+	     str=str+tm.toString() +" " +object[1].xArray[i].toString() +" "+ object[1].xArray[i].toString()+"\n";
+         tm=tm+dt;
+
+	};
+
+    download('data.dat',str);
+}    
+//###############################################################################        
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+    
+     
+// Функція оновлення графіка (анімації), перший раз запускається з функції initial, далі запускає сама себе, поки виконується умова;
+//###############################################################################        
+function update () {
+  time=time+dt;
+  
+
+  updateRadiusVectors();  
+  
+  Plotly.animate('graph', data , {frame: {duration: 0,  redraw: true,}  });
+  Plotly.animate('graph2', data , {frame: {duration: 0,  redraw: true,}  });
+
+  if (time<50000){  requestAnimationFrame(update);}
+}
+//###############################################################################        
+
+
+
+
+// Запуск програми на виконання!;
+//###############################################################################            
+initial();    
+//###############################################################################                
+    
+    
+ </script>
+
+    </body>
+
+
+
+
+</html>
